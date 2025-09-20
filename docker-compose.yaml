@@ -1,0 +1,30 @@
+# You usually don't need to modify anything in this file, but you can use it to add
+# more containers or configure the client container, if needed.
+
+services:
+  client:
+    image: ${T_BENCH_TASK_DOCKER_CLIENT_IMAGE_NAME:-postgresql-backup-client}
+    container_name: ${T_BENCH_TASK_DOCKER_CLIENT_CONTAINER_NAME:-postgresql-backup-client}
+    build: .
+    volumes:
+      - ${T_BENCH_TASK_LOGS_PATH:-./logs}:${T_BENCH_CONTAINER_LOGS_PATH:-/logs}
+      - ./:/workspace
+    environment:
+      - TEST_DIR=${T_BENCH_TEST_DIR:-/tests}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:14
+    environment:
+      POSTGRES_DB: testdb
+      POSTGRES_USER: testuser
+      POSTGRES_PASSWORD: testpass
+    volumes:
+      - ./scripts:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testuser -d testdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
